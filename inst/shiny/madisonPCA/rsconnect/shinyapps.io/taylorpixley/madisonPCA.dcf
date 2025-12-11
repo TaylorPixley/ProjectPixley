@@ -1,0 +1,12 @@
+name: madisonPCA
+title: madisonPCA
+username: taylorpixley
+account: taylorpixley
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 16291287
+bundleId:
+url: https://taylorpixley.shinyapps.io/madisonPCA/
+version: 1
+asMultiple: FALSE
+asStatic: FALSE

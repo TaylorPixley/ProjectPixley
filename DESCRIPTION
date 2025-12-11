@@ -1,0 +1,24 @@
+Package: ProjectPixley
+Type: Package
+Title: What the Package Does (Title Case)
+Version: 0.1.0
+Authors@R: person(
+    "Taylor", "Pixley",
+    role = c("aut", "cre"),
+    email = "taylor.d.pixley-1@ou.edu",
+    comment = "Grad student of Applied Statistics"
+  )
+Description: More about what it does (maybe more than one line).
+    Continuation lines should be indented.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends: 
+    R (>= 3.5)
+RoxygenNote: 7.3.3
+Suggests: 
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+Imports: 
+  shiny

@@ -1,0 +1,164 @@
+---
+title: "ProjectVig"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{ProjectVig}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(ProjectPixley)
+
+```
+
+# PCA
+ The first function is a principal component analysis (PCA) of socioeconomic data from census tracts in the Madison, Wisconsin area.
+
+ We want to describe the madisonSocio dataset, show how to run the PCA with the convenience function madison_pca(), connect the output to the results reported in Example 8.3 of Johnson & Wichern, and give a short explanation of how the function is implemented inside the package.
+
+ The dataset madisonSocio contains five socioeconomic variables measured for 61 census tracts in the Madison area:
+
+ TotalPop – total population (thousands)
+
+ ProfDeg – percent of adults with a professional degree
+
+ Employed – percent of population age 16 or over who are employed
+
+ GovEmp – percent of the employed population working in government
+
+ MedHomeVal – median home value (in $100,000)
+
+```{r}
+
+
+data(madisonSocio)
+
+dim(madisonSocio)
+head(madisonSocio)
+summary(madisonSocio)
+
+
+# The function madison_pca() wraps the usual PCA workflow used in Example 8.3. It standardizes the variables, performs PCA using stats::prcomp, produces a loading plot for the first two principal components, and returns a list containing the key numerical results.
+
+pca_out <- madison_pca()
+pca_out$eigenvalues
+pca_out$cum_prop_var
+
+# The first principal component explains about 67.7% of the total standardized sample variance, and the first two components together explain about 92.8%, matching the values reported in the textbook.
+
+biplot(pca_out$pca, scale = 0, main = "Biplot of First Two Principal Components")
+
+
+
+```
+ PC1 has a large positive loading on GovEmp and a large negative loading on Employed. This component essentially contrasts tracts with high levels of government employment against tracts with high levels of overall employment in other sectors.
+
+ PC2 loads positively on ProfDeg and MedHomeVal, representing a general “affluence / professional status” dimension.
+
+ Because the first two components capture over 90% of the total variation, it is reasonable to describe the 61 tracts using these two underlying dimensions instead of the original five variables. This reproduces the conclusion in Example 8.3.
+ 
+# Paired Hotelling’s T^2 Test 
+ 
+ Municipal wastewater treatment plants are required to monitor their discharges into rivers and streams. To check the reliability of the routine monitoring program, one half of each effluent sample was sent to a commercial laboratory and the other half to the State Laboratory of Hygiene.
+
+ For each of n=11 split samples, two response variables were recorded:
+
+ BOD – biochemical oxygen demand
+
+ SS – suspended solids
+
+ The dataset effluent contains these paired observations for the two labs.
+
+```{r}
+# Municipal wastewater treatment plants are required to monitor their discharges into rivers and streams. To check the reliability of the routine monitoring program, one half of each effluent sample was sent to a commercial laboratory and the other half to the State Laboratory of Hygiene.
+
+# For each of n=11 split samples, two response variables were recorded:
+
+# BOD – biochemical oxygen demand
+
+# SS – suspended solids
+
+# The dataset effluent contains these paired observations for the two labs.
+
+data(effluent)
+
+effluent
+
+# Because each sample is split between the two labs, the observations are paired. We are interested in the mean difference between labs for both BOD and SS simultaneously.
+
+# We compute:
+
+# the sample mean difference vector
+
+# the sample covariance matrix  and
+
+# the Hotelling's statistic
+
+out_eff <- paired_hotelling_effluent()
+str(out_eff)
+
+out_eff$T2
+out_eff$F_equiv
+out_eff$p_value
+out_eff$df1
+out_eff$df2
+out_eff$mean_diff
+out_eff$Sd
+
+
+
+```
+
+ The paired Hotelling’s test indicates clear evidence that the two laboratories differ in their chemical measurements. The average difference in BOD (commercial minus state) is about –9.36, meaning the commercial lab reports substantially lower BOD values, while the average difference in suspended solids is about 13.27, meaning the commercial lab reports notably higher SS values. 
+ 
+ When these two measurements are evaluated jointly, the Hotelling’s T-squared statistic is 13.64, which corresponds to an F value of 6.14 with 2 and 9 degrees of freedom and a p-value of approximately 0.021. Because this p-value is below 0.05, we reject the hypothesis that there is no mean difference between the laboratories. Together, the results show that the commercial lab systematically underestimates BOD and overestimates suspended solids relative to the state lab, and these discrepancies are large enough to be statistically significant when considered simultaneously.
+
+# Factor Analysis
+In this example, we investigate whether weekly returns from five large companies (JP Morgan, Citibank, Wells Fargo, Royal Dutch Shell, and ExxonMobil) can be described using a small number of underlying factors. The data consist of 103 weekly rates of return, and our goal is to determine whether one or two latent factors capture most of the variability. This mirrors the analysis performed in Example 9.4 of the textbook, where principal-component factor solutions are derived from the correlation matrix of the returns.
+
+We use the function stock_factor_analysis() to compute eigenvalues, factor loadings for one‐ and two‐factor solutions, specific variances, and residual correlations.
+```{r}
+out_stock <- stock_factor_analysis()
+out_stock
+
+```
+The one-factor solution uses only the largest eigenvalue and its eigenvector to explain variation in the stock returns. The factor loadings for all five stocks are positive and of similar magnitude, indicating that each stock moves together in response to a common underlying force. This is consistent with what finance literature calls a market factor: broad economic or financial conditions that affect all companies simultaneously.
+
+The specific variances in the one-factor model are relatively large (for example, around 0.46 for JP Morgan and up to about 0.68 for ExxonMobil), meaning that a single factor does not fully account for stock-specific variation. The cumulative proportion of variance explained by the one-factor model in this example is approximately 0.487, meaning that just under half the standardized variability is captured by the market factor.
+
+The two-factor model improves the fit considerably. The first factor remains a general market factor, with loadings similar to those in the one-factor solution. The second factor introduces a meaningful contrast: banking stocks (JP Morgan, Citibank, Wells Fargo) exhibit negative loadings on this factor, while the oil-related stocks (Royal Dutch Shell and ExxonMobil) exhibit positive loadings.
+
+This pattern suggests the presence of an industry factor: a dimension that differentiates financial-sector performance from energy-sector performance. In other words, while all stocks respond to broad economic conditions, the second factor captures sector-specific shifts that cause banking and oil companies to move differently.
+
+The cumulative variance explained by the two-factor solution is around 0.769, indicating a substantial improvement over the one-factor model.
+
+The residual matrix compares the sample correlation matrix with the correlations predicted by the factor model. Ideally, if the factor model fits well, residuals will be small. The two-factor model yields noticeably smaller residuals than the one-factor model, confirming that it better captures the relationships among the five stock returns. Some residuals remain moderately large, especially for correlations involving Wells Fargo and Royal Dutch Shell, which indicates that some stock-specific behavior is still not fully explained.
+
+# Language Similarity Analysis
+The final analysis explores similarities among eleven European languages by examining how often the first letters of the words for numbers one through ten agree across languages. Table 12.2 provides the numerals, and Table 12.3 summarizes the pairwise concordances—the number of matching first letters for each language pair. The dataset langConcord stores this concordance matrix, and the function language_similarity() computes two useful outputs: a distance matrix based on dissimilarities, and a classical multidimensional scaling (MDS) configuration that places the languages in a two-dimensional space.
+```{r}
+out_lang <- language_similarity()
+out_lang
+
+```
+
+The concordance values represent how many of the ten numerals begin with the same letter in each pair of languages. Larger numbers indicate stronger similarity in the structure and spelling of the numerals. English, Norwegian, Danish, Dutch, and German show high mutual concordances, often between five and ten, suggesting that these languages form a tight cluster with shared linguistic roots. French, Spanish, and Italian also display moderate similarity to one another, aligning with their Romance-language origins. Polish shares some similarities with both groups but forms no strong bond with either, while Hungarian and Finnish stand out as distinct from all others, with concordance values near one or two. These patterns replicate the linguistic relationships traditionally known from the study of Indo-European and Uralic language families.
+
+The distance matrix converts similarities into dissimilarities by subtracting each concordance value from the maximum of ten. Languages that are more similar receive smaller distances, while distinct languages receive large distances. For example, English and Norwegian have a small distance because eight of the numerals begin with the same letter. In contrast, Finnish has large distances from almost all other languages, reflecting its unique spelling patterns.
+
+The MDS configuration provides a visual summary of language similarity by placing each language in a coordinate system where distances approximate linguistic dissimilarities. In the two-dimensional MDS layout, the Germanic languages (English, Norwegian, Danish, Dutch, German) appear close together, forming one well-defined cluster. French, Spanish, Italian, and Polish typically appear in a neighboring but more dispersed region, indicating moderate shared structure. Hungarian and Finnish appear far from the others, standing alone and confirming their separation from the Indo-European family. This spatial representation mirrors the story told by the concordance matrix, offering an intuitive visual picture of language relationships based purely on the spelling patterns of the numerals.
+
+The language similarity analysis demonstrates that even a simple comparison of the first letters of numeral words can reveal remarkably clear linguistic groupings. Germanic languages cluster tightly together, Romance languages form a looser but recognizable subgroup, Polish occupies a middle position, and Hungarian and Finnish are isolated. These results align with established linguistic classifications and illustrate how basic quantitative techniques can uncover meaningful structure in seemingly simple data.
+
+
+
+
+
